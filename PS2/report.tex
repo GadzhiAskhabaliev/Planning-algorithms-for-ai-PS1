@@ -1,0 +1,218 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,margin=22mm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\graphicspath{{results/}}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{nosep}
+
+\title{\textbf{PS2: Sampling-based Planning}}
+\author{Gadzhi Askhabaliev\\
+\texttt{Gadzhi.Askhabaliev@skoltech.ru}}
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\section{Visualization}
+
+\subsection{Start and goal configurations}
+
+The start and goal configurations are
+\[
+q_{\mathrm{start}}=(0,0,0,0), \qquad
+q_{\mathrm{goal}}=(-180,-60,72,-60)\ \text{degrees}.
+\]
+Both configurations are collision-free according to
+\texttt{ManipulatorEnv.check\_collision}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\linewidth]{task1_start_goal.pdf}
+  \caption{The start and goal configurations. Dashed circles show the
+  collision threshold around each obstacle.}
+  \label{fig:start-goal}
+\end{figure}
+
+In PS1 the orientation coordinate had four values, so the complete
+configuration space was a finite array. Here each of four joint angles is
+continuous and periodic, giving a four-dimensional torus. Even a
+one-degree discretization would create $360^4 \approx 1.68\times 10^{10}$
+configurations. An exhaustive representation is therefore impractical;
+RRT stores only the configurations that it samples.
+
+\subsection{Random configurations}
+
+Figure~\ref{fig:random} shows two free and two colliding samples. A collision
+means that at least one link intersects an obstacle enlarged by the
+$0.1$ collision threshold. Link--link intersections are allowed by the
+problem statement.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.84\linewidth]{task1_random_states.pdf}
+  \caption{Four fixed random configurations and the collision result returned
+  by \texttt{check\_collision}.}
+  \label{fig:random}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+$\theta_1$ & $\theta_2$ & $\theta_3$ & $\theta_4$ & Collision\\
+\midrule
+ $-52.23$ & $104.59$ & $145.85$ & $-116.15$ & no\\
+  $55.00$ & $-72.61$ & $168.11$ & $151.15$ & no\\
+$-115.58$ &  $50.37$ & $-11.78$ & $-46.62$ & yes\\
+  $48.91$ &  $90.98$ &   $5.46$ & $117.32$ & yes\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Rapidly-exploring Random Trees}
+
+\subsection{Collision checking between configurations}
+
+For configurations $q_a$ and $q_b$, each joint follows its shortest wrapped
+angular displacement. The edge checker uses
+\[
+N=\max\!\left(1,\left\lceil
+\frac{\max_i|\Delta\theta_i|}{2^\circ}\right\rceil\right)
+\]
+intervals and checks all $N+1$ interpolated configurations. Thus no joint
+moves by more than $2^\circ$ between checks. This is a numerical
+approximation: reducing the resolution is safer but increases runtime.
+The value $2^\circ$ is one fifth of the default RRT step and gave a useful
+balance for this environment.
+
+The first example in Figure~\ref{fig:edges} is collision-free throughout.
+In the second example both endpoints are free, but 8 of the 21 states shown
+in the figure collide. The actual edge checker uses the $2^\circ$ rule above;
+the figures use 21 evenly spaced states only to keep the overlays readable.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{task2_free_edge.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{task2_blocked_edge.pdf}
+  \end{minipage}
+  \caption{A free interpolation (left) and an interpolation with colliding
+  intermediate configurations (right). Colliding states are red.}
+  \label{fig:edges}
+\end{figure}
+
+\subsection{RRT implementation}
+
+The implementation uses the following steps.
+\begin{enumerate}
+  \item Sample all four angles uniformly in $[-180^\circ,180^\circ)$.
+  With probability $0.15$, sample the goal instead.
+  \item Find the nearest tree node using wrapped L1 distance,
+  \[
+  d(q_a,q_b)=\sum_{i=1}^{4}
+  \left|\operatorname{wrap}(\theta_{a,i}-\theta_{b,i})\right|.
+  \]
+  \item Move toward the sample along the shortest angular direction. Scale
+  the displacement so that no joint rotates by more than the selected step.
+  \item Add the state only if the complete interpolated edge is free.
+  Connect the goal when it is one collision-free step away.
+\end{enumerate}
+
+The run used for the submitted video has seed 0 and a $10^\circ$ step.
+It produced the following result:
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Quantity & Value\\
+\midrule
+RRT iterations & 4770\\
+Visited states (tree nodes, including the goal) & 1534\\
+Trajectory states & 76\\
+Wrapped L1 trajectory length & $1414.10^\circ$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Every trajectory edge was checked again after planning. The video uses
+additional interpolation at $3^\circ$ resolution for smoother playback;
+these display frames are not counted as trajectory states.
+
+\subsection{Repeated runs and optimality}
+
+Table~\ref{tab:experiments} reports five seeds per setting. Medians use only
+successful runs; the iteration limit was 30\,000. The baseline failed once
+within that finite limit, which illustrates the variability of a sampling
+method.
+
+\begin{table}[H]
+\centering
+\caption{RRT results over five random seeds.}
+\label{tab:experiments}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Setting & Success & Visited & Plan states & Path L1 ($^\circ$)\\
+\midrule
+Step $5^\circ$, equal weights  & 4/5 & 3966.0 & 159.0 & 1645.38\\
+Step $10^\circ$, equal weights & 4/5 & 2236.5 &  79.5 & 1544.17\\
+Step $20^\circ$, equal weights & 5/5 & 1278.0 &  44.0 & 1635.60\\
+Step $10^\circ$, weighted      & 5/5 & 5413.0 &  78.0 & 1621.80\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{rrt_experiments.pdf}
+  \caption{Median statistics for successful runs.}
+\end{figure}
+
+The trajectory is feasible but not guaranteed to be optimal. Standard RRT
+returns the first solution and does not rewire the tree. It is
+probabilistically complete under the usual assumptions, but it is not
+asymptotically optimal; RRT* would be appropriate if convergence to an
+optimal path were required.
+
+\subsection{Weighted distance}
+
+The weighted experiment used
+\[
+d_w(q_a,q_b)=
+2|\Delta\theta_1|+1.5|\Delta\theta_2|
++|\Delta\theta_3|+0.75|\Delta\theta_4|.
+\]
+This favors agreement in the proximal joints, whose motion has the largest
+effect on all downstream links. It succeeded in all five runs, but required
+a median of 5413 visited states and produced a longer median path than the
+equal-weight baseline. The changed metric reshapes the Voronoi regions used
+by RRT: it is a planning bias, not an improvement that is guaranteed for
+every obstacle layout.
+
+\subsection{Branch step size}
+
+A $5^\circ$ step produced fine local exploration, but required roughly twice
+as many trajectory states as $10^\circ$ and had one timeout. A $20^\circ$
+step reached the goal in all five runs and used fewer tree and trajectory
+states. Its median path length was nevertheless larger than the baseline,
+and each candidate edge required more interpolation checks. Large steps can
+also miss narrow passages because more proposed edges cross obstacles.
+For this problem $10^\circ$ is a reasonable compromise between local
+resolution, path size, and computation.
+
+\end{document}
