@@ -1,0 +1,38 @@
+{
+  "free_edge": {
+    "start": [
+      -160.2,
+      59.33,
+      123.61,
+      110.82
+    ],
+    "end": [
+      120.51,
+      120.12,
+      71.59,
+      111.03
+    ],
+    "samples": 21,
+    "colliding_samples": 0,
+    "edge_in_collision": false,
+    "endpoints_free": true
+  },
+  "blocked_edge": {
+    "start": [
+      -35.39,
+      123.26,
+      -97.47,
+      16.57
+    ],
+    "end": [
+      37.58,
+      -32.63,
+      -143.39,
+      -52.9
+    ],
+    "samples": 21,
+    "colliding_samples": 8,
+    "edge_in_collision": true,
+    "endpoints_free": true
+  }
+}

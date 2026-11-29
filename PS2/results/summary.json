@@ -1,0 +1,34 @@
+{
+  "step_5": {
+    "successes": 4,
+    "runs": 5,
+    "median_visited": 3966.0,
+    "median_plan_states": 159.0,
+    "median_path_l1_deg": 1645.3808742270267,
+    "median_runtime_s": 8.39187343744561
+  },
+  "baseline_step_10": {
+    "successes": 4,
+    "runs": 5,
+    "median_visited": 2236.5,
+    "median_plan_states": 79.5,
+    "median_path_l1_deg": 1544.1698454314478,
+    "median_runtime_s": 5.802269375009928
+  },
+  "step_20": {
+    "successes": 5,
+    "runs": 5,
+    "median_visited": 1278.0,
+    "median_plan_states": 44.0,
+    "median_path_l1_deg": 1635.6030166217722,
+    "median_runtime_s": 7.965299707953818
+  },
+  "weighted_step_10": {
+    "successes": 5,
+    "runs": 5,
+    "median_visited": 5413.0,
+    "median_plan_states": 78.0,
+    "median_path_l1_deg": 1621.8049546982677,
+    "median_runtime_s": 15.20052787498571
+  }
+}
